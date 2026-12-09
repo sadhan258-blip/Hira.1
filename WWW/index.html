@@ -1,0 +1,2031 @@
+```html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>জার্ভিস অফলাইন মেমোরি ও সেলফ-আপগ্রেড ব্রেইন</title>
+  <style>
+    /* ১০০% অফলাইন স্বয়ংসম্পূর্ণ ডার্ক স্কাই-ফাই HUD CSS (কোনো CDN ছাড়াই APK-তে চলার জন্য) */
+    :root {
+      --bg: #030812;
+      --panel: #081224;
+      --panel-alt: #0c1b33;
+      --accent: #00e5ff;
+      --accent-soft: rgba(0, 229, 255, 0.14);
+      --accent-border: rgba(0, 229, 255, 0.32);
+      --accent-glow: rgba(0, 229, 255, 0.25);
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --violet: #a78bfa;
+      --rose: #f43f5e;
+      --text: #e6f3ff;
+      --muted: #94a3b8;
+    }
+
+    /* ডাইনামিক HUD থিম প্রিসেট (আপগ্রেড সেন্টার থেকে পরিবর্তনযোগ্য) */
+    body[data-theme="green"] {
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.15);
+      --accent-border: rgba(16, 185, 129, 0.36);
+      --accent-glow: rgba(16, 185, 129, 0.28);
+    }
+    body[data-theme="amber"] {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-border: rgba(245, 158, 11, 0.38);
+      --accent-glow: rgba(245, 158, 11, 0.28);
+    }
+    body[data-theme="red"] {
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.15);
+      --accent-border: rgba(244, 63, 94, 0.38);
+      --accent-glow: rgba(244, 63, 94, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
+      background-image:
+        radial-gradient(circle at 50% 0%, var(--accent-soft) 0%, transparent 56%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 26px 26px, 26px 26px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 72px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* টপ HUD হেডার */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(3, 8, 18, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--accent-border);
+      padding: 10px 14px;
+    }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .reactor-orb {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft), rgba(8, 18, 36, 0.95));
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.85rem;
+      box-shadow: 0 0 18px var(--accent-glow);
+      animation: orbBreath 3s ease-in-out infinite;
+    }
+
+    @keyframes orbBreath {
+      0%, 100% { box-shadow: 0 0 12px var(--accent-glow); }
+      50% { box-shadow: 0 0 24px var(--accent-glow); }
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      color: var(--accent);
+      line-height: 1.25;
+    }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      vertical-align: middle;
+    }
+
+    .version-line {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    button, .btn {
+      font-family: inherit;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--text);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-upgrade-hero {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #030812;
+      border: none;
+      font-weight: 800;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #030812;
+      border: none;
+      font-weight: 800;
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    .btn-violet {
+      background: rgba(167, 139, 250, 0.18);
+      border-color: rgba(167, 139, 250, 0.42);
+      color: #ddd6fe;
+    }
+
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fecdd3;
+    }
+
+    /* মেইন সেকশন */
+    main {
+      flex: 1;
+      padding: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: rgba(8, 18, 36, 0.94);
+      border: 1px solid var(--accent-border);
+      border-radius: 15px;
+      padding: 11px 13px;
+    }
+
+    .stat-label {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 960px) {
+      .hud-grid {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: rgba(8, 18, 36, 0.94);
+      border: 1px solid var(--accent-border);
+      border-radius: 18px;
+      padding: 15px;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ভয়েস কোর */
+    .voice-core {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+
+    .mic-orb {
+      width: 94px;
+      height: 94px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft), rgba(12, 27, 51, 0.95));
+      border: 2px solid var(--accent);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 0 26px var(--accent-glow);
+    }
+
+    .mic-orb.listening {
+      animation: pulseMic 1.3s infinite;
+      border-color: #10b981;
+    }
+
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+      70% { box-shadow: 0 0 0 20px transparent; }
+      100% { box-shadow: 0 0 0 0 transparent; }
+    }
+
+    .transcript-bar {
+      width: 100%;
+      background: rgba(3, 8, 18, 0.95);
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      min-height: 44px;
+      color: var(--text);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: #030812;
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .row-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* চ্যাট কনসোল */
+    .console-panel {
+      display: flex;
+      flex-direction: column;
+      height: 60vh;
+      min-height: 420px;
+      max-height: 680px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .console-head {
+      padding: 12px 15px;
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 89%;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg.jarvis {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .bubble {
+      padding: 11px 14px;
+      border-radius: 16px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .msg.user .bubble {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-top-right-radius: 4px;
+    }
+
+    .msg.jarvis .bubble {
+      background: var(--panel-alt);
+      border: 1px solid var(--accent-border);
+      border-top-left-radius: 4px;
+    }
+
+    .console-foot {
+      padding: 11px;
+      background: var(--panel-alt);
+      border-top: 1px solid var(--accent-border);
+    }
+
+    /* লিস্ট ও কার্ড */
+    .list-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(3, 8, 18, 0.92);
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 0.84rem;
+      margin-top: 8px;
+    }
+
+    .skill-card {
+      background: rgba(3, 8, 18, 0.95);
+      border: 1px solid var(--accent-border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+    }
+
+    .skill-card.active {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    /* বটম মোবাইল ডক */
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      background: rgba(3, 8, 18, 0.96);
+      border-top: 1px solid var(--accent-border);
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+    }
+
+    .bottom-dock button {
+      flex: 1;
+      padding: 9px 6px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    /* মডাল */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 0 36px var(--accent-glow);
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+      border-bottom: 1px solid var(--accent-border);
+      padding-bottom: 10px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #030812;
+      font-weight: 800;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .span-2 {
+        grid-column: span 2;
+      }
+    }
+
+    /* টোস্ট */
+    .toast {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      z-index: 60;
+      background: var(--panel-alt);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.84rem;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+      display: none;
+      max-width: 320px;
+    }
+  </style>
+</head>
+<body data-theme="cyan">
+  <!-- টপ HUD বার -->
+  <header>
+    <div class="container header-row">
+      <div class="brand">
+        <div class="reactor-orb" id="headerOrb">v1.0</div>
+        <div>
+          <h1>
+            জার্ভিস অফলাইন মেমোরি ও সেলফ-আপগ্রেড ব্রেইন
+            <span class="offline-pill">🔒 অফলাইন • ফোনের ভেতরেই সুরক্ষিত</span>
+          </h1>
+          <div class="version-line" id="evolutionLine">
+            ব্রেন ভার্সন v1.0 | ইভোলিউশন লেভেল ১ • কোনো ডাটা বাইরে যায় না
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn-upgrade-hero" id="openUpgradeTopBtn">⚡ আপগ্রেড</button>
+        <button type="button" id="toggleSpeechBtn">🔊 ভয়েস চালু</button>
+        <button type="button" class="btn-emerald" id="openMemoryBtn">🧠 মেমোরি (<span id="memBadge">০</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ড্যাশবোর্ড কার্ড -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">ব্রেইন ভার্সন ও লেভেল</div>
+        <div class="stat-val" id="statVersion">v1.0 (লেভেল ১)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">জমা মেমোরি ও কাস্টম কমান্ড</div>
+        <div class="stat-val" id="statMemories">০</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">সক্রিয় স্কিল মডিউল</div>
+        <div class="stat-val" style="color:#10b981;" id="statModules">২ / ৫</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">লোকাল নোট ও রিমাইন্ডার</div>
+        <div class="stat-val" style="color:#f59e0b;" id="statNotesTimers">০</div>
+      </div>
+    </div>
+
+    <div class="hud-grid">
+      <!-- বাম কলাম: ভয়েস কোর, কুইক কমান্ড, আনলকড মডিউল টুলস -->
+      <div class="stack">
+        <!-- ভয়েস কোর -->
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:0.86rem;color:var(--accent);">🎙️ বাংলা ভয়েস কোর</strong>
+            <select id="voiceLangSelect" style="width:auto;padding:4px 8px;font-size:0.76rem;">
+              <option value="bn-BD">বাংলা (bn-BD)</option>
+              <option value="bn-IN">বাংলা (bn-IN)</option>
+            </select>
+          </div>
+
+          <div class="voice-core">
+            <button type="button" class="mic-orb" id="mainMicBtn">
+              <span style="font-size:1.55rem;">🎤</span>
+              <span id="mainMicLabel" style="font-size:0.74rem;font-weight:700;">কথা বলুন</span>
+            </button>
+            <div class="transcript-bar" id="transcriptBox">
+              মাইকে চাপ দিয়ে বাংলায় প্রশ্ন বা আপগ্রেড নির্দেশ দিন...
+            </div>
+          </div>
+
+          <div class="chips" id="quickChips">
+            <button type="button" data-q="আমার দৈনিক রুটিন কী?">🌅 দৈনিক রুটিন</button>
+            <button type="button" data-q="এখন কয়টা বাজে?">🕒 সময় কত?</button>
+            <button type="button" data-q="হিসাব করো ২৫০ * ৪ + ১২০">🧮 হিসাব করো</button>
+            <button type="button" data-q="আমাকে একটি নতুন আইডিয়া দাও">💡 আইডিয়া দাও</button>
+            <button type="button" class="btn-upgrade-hero" id="chipUpgradeBtn">⚡ ব্রেইন আপগ্রেড</button>
+          </div>
+        </section>
+
+        <!-- সক্রিয় টাইমার ও হ্যাবিট/রুটিন টুল -->
+        <section class="panel" id="habitModuleCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.9rem;color:#6ee7b7;">✅ দৈনিক হ্যাবিট ও রুটিন ট্র্যাকার</strong>
+            <span style="font-size:0.72rem;color:var(--muted);" id="habitModuleTag">সক্রিয় মডিউল</span>
+          </div>
+          <form class="row-form" id="habitForm" style="margin-top:9px;">
+            <input type="text" id="habitInput" placeholder="নতুন দৈনিক অভ্যাস যোগ করুন (যেমন: ৩০ মিনিট পড়া)" />
+            <button type="submit" class="btn-emerald">যোগ</button>
+          </form>
+          <div id="habitList"></div>
+        </section>
+
+        <!-- লোকাল টাইমার -->
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.9rem;color:#fcd34d;">⏳ অফলাইন টাইমার ও রিমাইন্ডার</strong>
+            <button type="button" id="testBeepBtn" style="padding:4px 8px;font-size:0.74rem;">🔔 সাউন্ড</button>
+          </div>
+          <div id="timerList"></div>
+        </section>
+
+        <!-- সিক্রেট নোট ও পার্সোনাল ভল্ট -->
+        <section class="panel" id="vaultModuleCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.9rem;color:#ddd6fe;">🔐 পার্সোনাল নোট ভল্ট</strong>
+            <button type="button" id="toggleVaultLockBtn" class="btn-violet" style="padding:4px 9px;font-size:0.74rem;">লক সেট/আনলক</button>
+          </div>
+          <div id="vaultBody" style="margin-top:9px;">
+            <form class="row-form" id="noteForm">
+              <input type="text" id="noteInput" placeholder="ব্যক্তিগত নোট লিখুন বা বলুন: 'নোট সেভ করো: ...'" />
+              <button type="submit" class="btn-violet">সেভ</button>
+            </form>
+            <div id="noteList" style="max-height:175px;overflow-y:auto;"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ডান কলাম: কনসোল ও ইনস্ট্যান্ট টিচ -->
+      <div class="stack">
+        <section class="panel console-panel">
+          <div class="console-head">
+            <div>
+              <strong style="font-size:0.95rem;color:var(--accent);">জার্ভিস অফলাইন ব্রেইন কনসোল</strong>
+              <div style="font-size:0.74rem;color:var(--muted);">বলুন: "আপগ্রেড করো..." অথবা যেকোনো প্রশ্ন করুন</div>
+            </div>
+            <button type="button" class="btn-rose" id="clearChatBtn" style="padding:6px 10px;font-size:0.75rem;">🗑️ ক্লিয়ার</button>
+          </div>
+
+          <div class="chat-log" id="chatLog"></div>
+
+          <form class="console-foot" id="askForm">
+            <div class="row-form">
+              <input type="text" id="askInput" autocomplete="off" placeholder="বাংলায় প্রশ্ন করুন বা লিখুন: 'আপগ্রেড করো সকালের রুটিন -> ৬টায় ওঠা'..." />
+              <button type="submit" class="btn-primary">পাঠান ➤</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- দ্রুত জ্ঞান শেখানোর প্যানেল -->
+        <section class="panel" id="quickTeachPanel">
+          <strong style="font-size:0.92rem;color:#ddd6fe;">🎓 ব্রেইনকে নতুন তথ্য শেখান (স্থায়ীভাবে ফোনে সেভ থাকবে)</strong>
+          <form class="grid-2" id="quickTeachForm" style="margin-top:10px;">
+            <div>
+              <label style="font-size:0.75rem;color:var(--accent);">বিষয় বা প্রশ্ন</label>
+              <input type="text" id="qtTitle" required placeholder="যেমন: আমার ব্লাড গ্রুপ বা লক্ষ্য" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;color:var(--accent);">কীওয়ার্ড (কমা দিয়ে)</label>
+              <input type="text" id="qtKeywords" placeholder="ব্লাড, গ্রুপ, রক্ত" />
+            </div>
+            <div class="span-2">
+              <label style="font-size:0.75rem;color:var(--accent);">উত্তর বা তথ্য</label>
+              <textarea id="qtAnswer" rows="2" required placeholder="যে উত্তরটি জার্ভিস মনে রাখবে..."></textarea>
+            </div>
+            <div class="span-2" style="display:flex;justify-content:flex-end;">
+              <button type="submit" class="btn-violet">💾 ব্রেইনে সেভ করুন</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- মোবাইল বটম ডক -->
+  <nav class="bottom-dock">
+    <button type="button" id="dockMicBtn">🎤 বলুন</button>
+    <button type="button" class="btn-upgrade-hero" id="dockUpgradeBtn">⚡ আপগ্রেড</button>
+    <button type="button" id="dockMemBtn">🧠 মেমোরি</button>
+    <button type="button" id="dockBackupBtn">💾 ব্যাকআপ</button>
+  </nav>
+
+  <!-- ⚡ সেলফ-আপগ্রেড সেন্টার মডাল -->
+  <div class="modal-backdrop" id="upgradeModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <strong style="font-size:1.05rem;color:#fbbf24;">⚡ জার্ভিস সেলফ-আপগ্রেড সেন্টার</strong>
+          <div style="font-size:0.75rem;color:var(--muted);" id="modalVersionSub">বর্তমান ভার্সন: v1.0 • সব আপগ্রেড ফোনেই সেভ হয়</div>
+        </div>
+        <button type="button" id="closeUpgradeBtn">✕</button>
+      </div>
+
+      <div class="tab-bar">
+        <button type="button" class="tab-btn active" data-tab="tabVoiceUpgrade">🎙️ বলে/লিখে অটো-আপগ্রেড</button>
+        <button type="button" class="tab-btn" data-tab="tabSkills">🧩 স্কিল মডিউল (৫টি)</button>
+        <button type="button" class="tab-btn" data-tab="tabLogBackup">📜 আপগ্রেড লগ ও ব্যাকআপ</button>
+      </div>
+
+      <!-- ট্যাব ১: ভয়েস বা লিখে অটো-আপগ্রেড -->
+      <div class="tab-pane active" id="tabVoiceUpgrade">
+        <div style="background:rgba(3,8,18,0.92);border:1px solid var(--accent-border);border-radius:14px;padding:12px;margin-bottom:12px;">
+          <strong style="font-size:0.86rem;color:var(--accent);">মুখে বলে বা লিখে এক ক্লিকে আপগ্রেড করুন:</strong>
+          <p style="font-size:0.78rem;color:var(--muted);margin-top:4px;line-height:1.45;">
+            উদাহরণ: <strong>"নতুন কমান্ড বানাও: ব্যায়াম -> প্রতিদিন ২০ মিনিট হাঁটবো"</strong>, অথবা <strong>"থিম বদলাও নিয়ন গ্রিন"</strong>, অথবা <strong>"ভয়েস গতি দ্রুত করো"</strong>, অথবা <strong>"ক্যালকুলেটর মডিউল চালু করো"</strong>।
+          </p>
+          <div class="row-form" style="margin-top:10px;">
+            <button type="button" id="upgradeMicBtn" style="min-width:46px;">🎤</button>
+            <input type="text" id="autoUpgradeInput" placeholder="এখানে বলুন বা লিখুন কী আপগ্রেড করতে চান..." />
+            <button type="button" class="btn-upgrade-hero" id="runAutoUpgradeBtn">আপগ্রেড</button>
+          </div>
+        </div>
+
+        <!-- সরাসরি নতুন কমান্ড ফর্ম -->
+        <div style="background:rgba(3,8,18,0.92);border:1px solid var(--accent-border);border-radius:14px;padding:12px;margin-bottom:12px;">
+          <strong style="font-size:0.86rem;color:#6ee7b7;">➕ নতুন কাস্টম কমান্ড ও উত্তর যোগ করুন</strong>
+          <div class="grid-2" style="margin-top:8px;">
+            <div>
+              <label style="font-size:0.74rem;color:var(--muted);">কমান্ড শব্দ (যা বলবেন/লিখবেন)</label>
+              <input type="text" id="cmdTriggerInput" placeholder="যেমন: অফিস মোড বা সকালের প্ল্যান" />
+            </div>
+            <div>
+              <label style="font-size:0.74rem;color:var(--muted);">জার্ভিস কী উত্তর বা কাজ করবে</label>
+              <input type="text" id="cmdReplyInput" placeholder="যেমন: আজকের ৩টি জরুরি কাজ আগে শেষ করুন" />
+            </div>
+            <div class="span-2" style="display:flex;justify-content:flex-end;">
+              <button type="button" class="btn-emerald" id="saveCustomCmdBtn">⚡ কমান্ড আপগ্রেড সেভ করুন</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- HUD থিম ও ভয়েস টিউনিং -->
+        <div style="background:rgba(3,8,18,0.92);border:1px solid var(--accent-border);border-radius:14px;padding:12px;">
+          <strong style="font-size:0.86rem;color:#ddd6fe;">🎨 HUD থিম ও ভয়েস পার্সোনালিটি আপগ্রেড</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">
+            <button type="button" class="theme-pick-btn" data-theme-val="cyan">🔵 সায়ান ব্লু</button>
+            <button type="button" class="theme-pick-btn" data-theme-val="green">🟢 নিয়ন গ্রিন</button>
+            <button type="button" class="theme-pick-btn" data-theme-val="amber">🟡 গোল্ডেন অ্যাম্বার</button>
+            <button type="button" class="theme-pick-btn" data-theme-val="red">🔴 ক্রিমসন রেড</button>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label style="font-size:0.74rem;color:var(--muted);">ভয়েস বলার গতি (<span id="rateValLabel">১.০</span>)</label>
+              <input type="range" id="voiceRateRange" min="0.7" max="1.4" step="0.1" value="1.0" />
+            </div>
+            <div>
+              <label style="font-size:0.74rem;color:var(--muted);">ভয়েস পিচ / স্বর (<span id="pitchValLabel">১.০</span>)</label>
+              <input type="range" id="voicePitchRange" min="0.7" max="1.3" step="0.1" value="1.0" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ট্যাব ২: ওয়ান-ক্লিক স্কিল মডিউল -->
+      <div class="tab-pane" id="tabSkills">
+        <p style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">
+          নিচের অফলাইন স্কিল প্যাকগুলো এক ক্লিকেই ইনস্টল বা চালু করলে জার্ভিসের নতুন ক্ষমতা আনলক হবে:
+        </p>
+        <div id="skillModulesList"></div>
+      </div>
+
+      <!-- ট্যাব ৩: আপগ্রেড লগ ও JSON ব্যাকআপ -->
+      <div class="tab-pane" id="tabLogBackup">
+        <div style="margin-bottom:12px;">
+          <strong style="font-size:0.86rem;color:#fbbf24;">📜 ইভোলিউশন ও আপগ্রেড ইতিহাস</strong>
+          <div id="upgradeHistoryList" style="max-height:180px;overflow-y:auto;"></div>
+        </div>
+
+        <div style="border-top:1px solid var(--accent-border);padding-top:12px;">
+          <strong style="font-size:0.86rem;color:#6ee7b7;">💾 সম্পূর্ণ আপগ্রেডেড ব্রেইন JSON ব্যাকআপ / রিস্টোর</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;">
+            <button type="button" class="btn-emerald" id="exportBrainBtn">⬇️ ব্যাকআপ ডাউনলোড</button>
+            <label class="btn" style="display:inline-block;">
+              ⬆️ ব্যাকআপ ফাইল লোড
+              <input type="file" id="importBrainFile" accept=".json,application/json" style="display:none;" />
+            </label>
+          </div>
+          <textarea id="backupJsonArea" rows="5" placeholder='{"version": 1, ...}'></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="btn-upgrade-hero" id="restoreFromTextBtn">বক্সের ব্যাকআপ রিস্টোর করুন</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- মেমোরি ও কমান্ড ভান্ডার মডাল -->
+  <div class="modal-backdrop" id="memoryModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:1rem;color:var(--accent);">🧠 ফোনে জমা মেমোরি ও কাস্টম কমান্ড</strong>
+        <button type="button" id="closeMemoryBtn">✕</button>
+      </div>
+      <input type="text" id="memorySearchInput" placeholder="স্মৃতি বা কমান্ড খুঁজুন..." style="margin-bottom:10px;" />
+      <div id="memoryBankList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBanner"></div>
+
+  <script>
+    /**
+     * জার্ভিস অফলাইন মেমোরি ও সেলফ-আপগ্রেড ব্রেইন
+     * ১০০% ডিভাইস-অনলি: কোনো বাহ্যিক নেটওয়ার্ক কল নেই। IndexedDB + localStorage-এ সংরক্ষিত।
+     */
+    const DB_NAME = 'JarvisSelfUpgradingBrainDB';
+    const STORE_NAME = 'brainVault';
+    const LS_KEY = 'jarvis_self_upgrading_brain_v1';
+
+    const SKILL_DEFINITIONS = [
+      {
+        id: 'calc',
+        name: 'মডিউল ১: স্মার্ট অফলাইন ক্যালকুলেটর ও ইউনিট কনভার্টার',
+        desc: 'বাংলা বা ইংরেজি অঙ্ক (যেমন: "হিসাব করো ২৫০ * ৪ + ১২০") এবং কেজি-গ্রাম/কিমি-মিটার রূপান্তর করে।',
+        defaultOn: true
+      },
+      {
+        id: 'habit',
+        name: 'মডিউল ২: দৈনিক রুটিন ও হ্যাবিট ট্র্যাকার',
+        desc: 'প্রতিদিনের অভ্যাস ও রুটিন টিক দিয়ে ফোনের ভেতরেই ট্র্যাক করার সুবিধা দেয়।',
+        defaultOn: true
+      },
+      {
+        id: 'vault',
+        name: 'মডিউল ৩: সিক্রেট নোট ও পার্সোনাল ভল্ট',
+        desc: 'গোপন নোট সংরক্ষণ এবং চাইলে ৪ সংখ্যার পিন (PIN) দিয়ে নোট ভল্ট লক করার সুবিধা।',
+        defaultOn: false
+      },
+      {
+        id: 'idea',
+        name: 'মডিউল ৪: ডিসিশন মেকার ও আইডিয়া জেনারেটর',
+        desc: 'অফলাইনে নতুন প্রজেক্ট আইডিয়া দেয় এবং দুটি অপশনের মধ্যে সিদ্ধান্ত নিতে সাহায্য করে।',
+        defaultOn: false
+      },
+      {
+        id: 'booster',
+        name: 'মডিউল ৫: কুইক রেসপন্স ও অটো-শেখা বুস্টার',
+        desc: 'আংশিক বা সমার্থক বাংলা শব্দ বুঝে আরও দ্রুত ও বুদ্ধিমান উত্তর খুঁজে বের করে।',
+        defaultOn: false
+      }
+    ];
+
+    const INITIAL_MEMORIES = [
+      {
+        id: 'mem_intro',
+        title: 'জার্ভিস পরিচয়',
+        keywords: ['জার্ভিস', 'jarvis', 'তুমি কে', 'পরিচয়', 'অফলাইন'],
+        answer: 'আমি আপনার ব্যক্তিগত অফলাইন সেলফ-আপগ্রেডিং জার্ভিস ব্রেইন। আমার সব তথ্য শুধু আপনার ফোনেই জমা থাকে এবং আপনি "⚡ আপগ্রেড" বাটন চেপে আমাকে নতুন কমান্ড, স্কিল ও থিম দিয়ে উন্নত করতে পারেন।',
+        isCommand: false
+      },
+      {
+        id: 'mem_routine',
+        title: 'দৈনিক রুটিন',
+        keywords: ['রুটিন', 'দৈনিক রুটিন', 'সকাল', 'কাজ'],
+        answer: 'আপনার দৈনিক রুটিন: সকালে উঠে পানি পান ও হালকা ব্যায়াম, দিনের সেরা সময়ে গুরুত্বপূর্ণ কাজ সম্পন্ন করা, এবং রাতে পরদিনের পরিকল্পনা নোট করে রাখা।',
+        isCommand: false
+      }
+    ];
+
+    const state = {
+      db: null,
+      upgradeCount: 0,
+      theme: 'cyan',
+      speechOn: true,
+      voiceLang: 'bn-BD',
+      voiceRate: 1.0,
+      voicePitch: 1.0,
+      memories: [...INITIAL_MEMORIES],
+      notes: [],
+      habits: [
+        { id: 'h1', text: 'সকালে পানি পান ও ১০ মিনিট ব্যায়াম', done: false },
+        { id: 'h2', text: 'নতুন কিছু শেখা বা নোট করা', done: false }
+      ],
+      vaultPin: '',
+      vaultLocked: false,
+      modules: { calc: true, habit: true, vault: false, idea: false, booster: false },
+      upgradeLogs: [
+        { time: 'প্রাথমিক সিস্টেম', text: 'জার্ভিস অফলাইন কোর v1.0 ইনস্টল সম্পন্ন' }
+      ],
+      timers: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function bnDigits(val) {
+      const d = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+      return String(val).replace(/\d/g, (x) => d[Number(x)]);
+    }
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toastBanner');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3400);
+    }
+
+    // ভার্সন ও ইভোলিউশন হিসাব
+    function getVersionInfo() {
+      const major = 1 + Math.floor(state.upgradeCount / 5);
+      const minor = state.upgradeCount % 5;
+      const level = 1 + Math.floor(state.upgradeCount / 2);
+      return {
+        verStr: `v${major}.${minor}`,
+        levelStr: `লেভেল ${bnDigits(level)}`
+      };
+    }
+
+    // IndexedDB ও localStorage স্টোরেজ
+    function openVaultDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function readVaultDB(db) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(null);
+        try {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('primary');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function persistBrain() {
+      const snapshot = {
+        id: 'primary',
+        upgradeCount: state.upgradeCount,
+        theme: state.theme,
+        voiceLang: state.voiceLang,
+        voiceRate: state.voiceRate,
+        voicePitch: state.voicePitch,
+        memories: state.memories,
+        notes: state.notes,
+        habits: state.habits,
+        vaultPin: state.vaultPin,
+        modules: state.modules,
+        upgradeLogs: state.upgradeLogs
+      };
+      try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot)); } catch {}
+      if (state.db) {
+        try {
+          const tx = state.db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(snapshot);
+        } catch {}
+      }
+      refreshHUD();
+    }
+
+    async function loadBrain() {
+      state.db = await openVaultDB();
+      let saved = await readVaultDB(state.db);
+      if (!saved) {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (raw) saved = JSON.parse(raw);
+        } catch {}
+      }
+      if (saved && Array.isArray(saved.memories)) {
+        state.upgradeCount = Number(saved.upgradeCount || 0);
+        state.theme = saved.theme || 'cyan';
+        state.voiceLang = saved.voiceLang || 'bn-BD';
+        state.voiceRate = Number(saved.voiceRate || 1.0);
+        state.voicePitch = Number(saved.voicePitch || 1.0);
+        state.memories = saved.memories;
+        state.notes = Array.isArray(saved.notes) ? saved.notes : [];
+        state.habits = Array.isArray(saved.habits) ? saved.habits : state.habits;
+        state.vaultPin = saved.vaultPin || '';
+        state.vaultLocked = Boolean(state.vaultPin);
+        if (saved.modules) state.modules = { ...state.modules, ...saved.modules };
+        if (Array.isArray(saved.upgradeLogs)) state.upgradeLogs = saved.upgradeLogs;
+      } else {
+        persistBrain();
+      }
+    }
+
+    function recordUpgrade(summaryText) {
+      state.upgradeCount += 1;
+      const nowStr = new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+      const info = getVersionInfo();
+      state.upgradeLogs.unshift({
+        time: `${nowStr} • ${info.verStr}`,
+        text: summaryText
+      });
+      if (state.upgradeLogs.length > 40) state.upgradeLogs.length = 40;
+      persistBrain();
+      playBeep(2);
+    }
+
+    function refreshHUD() {
+      document.body.setAttribute('data-theme', state.theme);
+      const info = getVersionInfo();
+      $('headerOrb').textContent = info.verStr;
+      $('evolutionLine').textContent = `ব্রেন ভার্সন ${info.verStr} | ইভোলিউশন ${info.levelStr} • সব ডাটা ফোনেই সুরক্ষিত`;
+      $('modalVersionSub').textContent = `বর্তমান ভার্সন: ${info.verStr} (${info.levelStr}) • সব আপগ্রেড ফোনেই সেভ হয়`;
+      $('statVersion').textContent = `${info.verStr} (${info.levelStr})`;
+      $('statMemories').textContent = bnDigits(state.memories.length);
+      $('memBadge').textContent = bnDigits(state.memories.length);
+
+      const activeModCount = Object.values(state.modules).filter(Boolean).length;
+      $('statModules').textContent = `${bnDigits(activeModCount)} / ${bnDigits(SKILL_DEFINITIONS.length)}`;
+      $('statNotesTimers').textContent = bnDigits(state.notes.length + state.timers.length);
+
+      // মডিউল ভিজিবিলিটি
+      $('habitModuleCard').style.display = state.modules.habit ? 'block' : 'none';
+      $('toggleVaultLockBtn').style.display = state.modules.vault ? 'inline-block' : 'none';
+
+      $('voiceRateRange').value = state.voiceRate;
+      $('voicePitchRange').value = state.voicePitch;
+      $('rateValLabel').textContent = bnDigits(state.voiceRate.toFixed(1));
+      $('pitchValLabel').textContent = bnDigits(state.voicePitch.toFixed(1));
+    }
+
+    // ভয়েস আউটপুট ও সাউন্ড
+    function speakBangla(text) {
+      if (!state.speechOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = String(text || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+        if (!clean) return;
+        const u = new SpeechSynthesisUtterance(clean);
+        const voices = window.speechSynthesis.getVoices();
+        const v = voices.find((x) => x.lang && x.lang.toLowerCase().startsWith('bn'));
+        if (v) u.voice = v;
+        u.lang = state.voiceLang;
+        u.rate = state.voiceRate;
+        u.pitch = state.voicePitch;
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    function playBeep(times = 2) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        for (let i = 0; i < times; i++) {
+          const t = ctx.currentTime + i * 0.28;
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.frequency.setValueAtTime(920, t);
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(t);
+          o.stop(t + 0.2);
+        }
+      } catch {}
+    }
+
+    // চ্যাট কনসোলে বার্তা যোগ
+    function addChatMessage(who, text, tag = '', teachPrompt = '') {
+      const wrap = document.createElement('div');
+      wrap.className = `msg ${who}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.textContent = who === 'user' ? 'আপনি' : `জার্ভিস ${tag ? '• ' + tag : ''}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+
+      if (teachPrompt) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-violet';
+        btn.style.marginTop = '8px';
+        btn.style.display = 'block';
+        btn.textContent = '➕ এই উত্তরটি ব্রেইনকে শেখান';
+        btn.onclick = () => {
+          $('qtTitle').value = teachPrompt;
+          $('qtKeywords').value = tokenize(teachPrompt).slice(0, 4).join(', ');
+          $('qtAnswer').focus();
+          $('quickTeachPanel').scrollIntoView({ behavior: 'smooth' });
+        };
+        bubble.appendChild(btn);
+      }
+
+      wrap.appendChild(meta);
+      wrap.appendChild(bubble);
+      $('chatLog').appendChild(wrap);
+      $('chatLog').scrollTop = $('chatLog').scrollHeight;
+    }
+
+    // বাংলা টোকেনাইজার ও স্মার্ট ম্যাচিং
+    const STOP_WORDS = new Set(['কি','কী','কে','কেন','কখন','কোথায়','কত','আমার','তোমার','একটা','একটি','এর','র','হয়','আছে','বলো','দাও','দেখাও','করো']);
+    function tokenize(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d))
+        .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 0 && !STOP_WORDS.has(w));
+    }
+
+    function findBestMemory(query) {
+      const qLow = query.toLowerCase().trim();
+      const qTokens = tokenize(query);
+      const boosterOn = Boolean(state.modules.booster);
+      let best = null;
+
+      for (const mem of state.memories) {
+        let score = 0;
+        const titleLow = (mem.title || '').toLowerCase();
+        const ansLow = (mem.answer || '').toLowerCase();
+        const kws = (mem.keywords || []).map((k) => k.toLowerCase());
+
+        if (titleLow === qLow) score += 80;
+        else if (qLow.length >= 2 && (titleLow.includes(qLow) || qLow.includes(titleLow))) score += 50;
+
+        for (const k of kws) {
+          if (k && qLow.includes(k)) score += 38;
+        }
+
+        const memTokens = new Set([...tokenize(mem.title), ...kws.flatMap(tokenize), ...tokenize(mem.answer)]);
+        for (const qt of qTokens) {
+          if (memTokens.has(qt)) score += 18;
+          else if (boosterOn && qt.length >= 2) {
+            for (const mt of memTokens) {
+              if (mt.length >= 2 && (mt.startsWith(qt) || qt.startsWith(mt))) {
+                score += 12;
+                break;
+              }
+            }
+          }
+          if (qt.length >= 2 && ansLow.includes(qt)) score += 5;
+        }
+
+        if (!best || score > best.score) best = { mem, score };
+      }
+
+      const threshold = boosterOn ? 12 : 16;
+      return best && best.score >= threshold ? best.mem : null;
+    }
+
+    // মডিউল ১: অফলাইন ক্যালকুলেটর ও ইউনিট কনভার্টার
+    function tryOfflineMathAndUnits(input) {
+      if (!state.modules.calc) return null;
+      const norm = input.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+
+      // ইউনিট কনভার্শন
+      const kgMatch = norm.match(/(\d+(?:\.\d+)?)\s*(?:কেজি|kg)/i);
+      if (kgMatch && /গ্রাম|gram/i.test(norm)) {
+        const g = parseFloat(kgMatch[1]) * 1000;
+        return `${bnDigits(kgMatch[1])} কেজি = ${bnDigits(g)} গ্রাম।`;
+      }
+      const kmMatch = norm.match(/(\d+(?:\.\d+)?)\s*(?:কিমি|কিলোমিটার|km)/i);
+      if (kmMatch && /মিটার|meter/i.test(norm)) {
+        const m = parseFloat(kmMatch[1]) * 1000;
+        return `${bnDigits(kmMatch[1])} কিলোমিটার = ${bnDigits(m)} মিটার।`;
+      }
+
+      // গাণিতিক হিসাব (নিরাপদ পার্সার)
+      const cleaned = norm
+        .replace(/হিসাব করো|হিসাব|কত হয়|সমান কত|যোগ|\+/gi, (m) => (m === 'যোগ' ? '+' : m === '+' ? '+' : ''))
+        .replace(/বিয়োগ/gi, '-')
+        .replace(/গুণ|×|x/gi, '*')
+        .replace(/ভাগ|÷/gi, '/')
+        .replace(/[^0-9+\-*/().\s]/g, '')
+        .trim();
+
+      if (cleaned && /[+\-*/]/.test(cleaned) && /\d/.test(cleaned)) {
+        try {
+          const result = Function(`"use strict"; return (${cleaned});`)();
+          if (typeof result === 'number' && Number.isFinite(result)) {
+            const rounded = Math.round(result * 10000) / 10000;
+            return `হিসাবের ফলাফল: ${bnDigits(cleaned)} = ${bnDigits(rounded)}`;
+          }
+        } catch {}
+      }
+      return null;
+    }
+
+    // মডিউল ৪: অফলাইন ডিসিশন মেকার ও আইডিয়া জেনারেটর
+    const OFFLINE_IDEAS = [
+      'একটি দৈনিক খরচ ও সঞ্চয় ট্র্যাকার তৈরি করুন যা শুধু ফোনের অফলাইন মেমোরিতে থাকবে।',
+      'আপনার গুরুত্বপূর্ণ ডকুমেন্ট ও জরুরি নম্বরগুলোর একটি ভয়েস-সার্চ ডিরেক্টরি জার্ভিসে যোগ করুন।',
+      'প্রতিদিন সকালের জন্য ৩টি ছোট লক্ষ্য ঠিক করে হ্যাবিট ট্র্যাকারে যোগ করুন।',
+      'আপনার প্রিয় বই বা কাজের নোটগুলো জার্ভিসের মেমোরিতে সংরক্ষণ করে ভয়েস রিভিশন নিন।'
+    ];
+
+    function tryDecisionOrIdea(input) {
+      if (!state.modules.idea) return null;
+      if (/আইডিয়া|idea|পরামর্শ দাও/.test(input)) {
+        const pick = OFFLINE_IDEAS[Math.floor(Math.random() * OFFLINE_IDEAS.length)];
+        return `💡 অফলাইন আইডিয়া: ${pick}`;
+      }
+      const vsMatch = input.match(/(.+?)\s+(?:নাকি|না|or)\s+(.+)/i);
+      if (vsMatch && /কোনটা|বেছে দাও|সিদ্ধান্ত/.test(input)) {
+        const a = vsMatch[1].replace(/.*?(?:কোনটা|সিদ্ধান্ত দাও)\s*/i, '').trim();
+        const b = vsMatch[2].replace(/[?।]/g, '').trim();
+        const chosen = Math.random() < 0.5 ? a : b;
+        return `⚖️ আমার অফলাইন বিশ্লেষণ অনুযায়ী এখন "${chosen}" বেছে নেওয়াই ভালো হবে।`;
+      }
+      return null;
+    }
+
+    // বলে বা লিখে অটো-আপগ্রেড পার্সার
+    function executeAutoUpgradeCommand(rawCmd) {
+      const cmd = String(rawCmd || '').trim();
+      if (!cmd) return { ok: false, msg: 'আপগ্রেড নির্দেশনা লিখুন বা বলুন।' };
+
+      // ১. থিম পরিবর্তন
+      if (/থিম/.test(cmd)) {
+        if (/গ্রিন|সবুজ|green/i.test(cmd)) {
+          state.theme = 'green';
+          recordUpgrade('HUD থিম "নিয়ন গ্রিন"-এ আপগ্রেড করা হয়েছে');
+          return { ok: true, msg: '⚡ আপগ্রেড সম্পন্ন! HUD থিম নিয়ন গ্রিন করা হয়েছে।' };
+        }
+        if (/অ্যাম্বার|গোল্ড|হলুদ|amber/i.test(cmd)) {
+          state.theme = 'amber';
+          recordUpgrade('HUD থিম "গোল্ডেন অ্যাম্বার"-এ আপগ্রেড করা হয়েছে');
+          return { ok: true, msg: '⚡ আপগ্রেড সম্পন্ন! HUD থিম গোল্ডেন অ্যাম্বার করা হয়েছে।' };
+        }
+        if (/রেড|লাল|red/i.test(cmd)) {
+          state.theme = 'red';
+          recordUpgrade('HUD থিম "ক্রিমসন রেড"-এ আপগ্রেড করা হয়েছে');
+          return { ok: true, msg: '⚡ আপগ্রেড সম্পন্ন! HUD থিম ক্রিমসন রেড করা হয়েছে।' };
+        }
+        if (/সায়ান|নীল|ব্লু|cyan/i.test(cmd)) {
+          state.theme = 'cyan';
+          recordUpgrade('HUD থিম "সায়ান ব্লু"-তে আপগ্রেড করা হয়েছে');
+          return { ok: true, msg: '⚡ আপগ্রেড সম্পন্ন! HUD থিম সায়ান ব্লু করা হয়েছে।' };
+        }
+      }
+
+      // ২. ভয়েস গতি পরিবর্তন
+      if (/ভয়েস|গতি|স্পিড/.test(cmd)) {
+        if (/দ্রুত|বাড়াও|fast/i.test(cmd)) {
+          state.voiceRate = Math.min(1.4, Number((state.voiceRate + 0.2).toFixed(1)));
+          recordUpgrade(`ভয়েস গতি ${bnDigits(state.voiceRate)}-এ আপগ্রেড করা হয়েছে`);
+          return { ok: true, msg: `⚡ ভয়েস বলার গতি বাড়িয়ে ${bnDigits(state.voiceRate)} করা হয়েছে।` };
+        }
+        if (/ধীর|কমাও|slow/i.test(cmd)) {
+          state.voiceRate = Math.max(0.7, Number((state.voiceRate - 0.2).toFixed(1)));
+          recordUpgrade(`ভয়েস গতি ${bnDigits(state.voiceRate)}-এ আপগ্রেড করা হয়েছে`);
+          return { ok: true, msg: `⚡ ভয়েস বলার গতি কমিয়ে ${bnDigits(state.voiceRate)} করা হয়েছে।` };
+        }
+      }
+
+      // ৩. স্কিল মডিউল চালু/বন্ধ
+      for (const sk of SKILL_DEFINITIONS) {
+        const keyMap = {
+          calc: /ক্যালকুলেটর|হিসাব/,
+          habit: /হ্যাবিট|রুটিন ট্র্যাকার/,
+          vault: /ভল্ট|সিক্রেট/,
+          idea: /আইডিয়া|ডিসিশন/,
+          booster: /বুস্টার|অটো-শেখা/
+        };
+        if (keyMap[sk.id] && keyMap[sk.id].test(cmd)) {
+          const turnOff = /বন্ধ|অফ|বাদ/.test(cmd);
+          state.modules[sk.id] = !turnOff;
+          recordUpgrade(`${sk.name} ${turnOff ? 'বন্ধ' : 'চালু'} করা হয়েছে`);
+          renderSkillModules();
+          return { ok: true, msg: `⚡ ${sk.name} এখন ${turnOff ? 'বন্ধ' : 'সক্রিয়'} করা হয়েছে!` };
+        }
+      }
+
+      // ৪. নতুন কমান্ড -> উত্তর যোগ ("কমান্ড -> উত্তর" অথবা "নতুন কমান্ড বানাও: কমান্ড -> উত্তর")
+      const arrowParts = cmd
+        .replace(/^(?:আপগ্রেড করো|নতুন কমান্ড বানাও|কমান্ড যোগ করো|শেখাও)\s*[:\-]?\s*/i, '')
+        .split(/->|=>|সমান|উত্তর হবে/);
+
+      if (arrowParts.length >= 2 && arrowParts[0].trim() && arrowParts[1].trim()) {
+        const trigger = arrowParts[0].trim();
+        const reply = arrowParts.slice(1).join(' ').trim();
+        state.memories.unshift({
+          id: 'cmd_' + Date.now(),
+          title: trigger,
+          keywords: [trigger.toLowerCase(), ...tokenize(trigger)],
+          answer: reply,
+          isCommand: true
+        });
+        recordUpgrade(`নতুন কাস্টম কমান্ড যোগ: "${trigger}"`);
+        return {
+          ok: true,
+          msg: `⚡ নতুন কমান্ড আপগ্রেড সম্পন্ন! এখন থেকে "${trigger}" বললে আমি উত্তর দেব: "${reply}"`
+        };
+      }
+
+      // ৫. সাধারণ তথ্য হিসেবে সরাসরি মেমোরিতে আপগ্রেড
+      const cleanInfo = cmd.replace(/^(?:আপগ্রেড করো|মনে রাখো)\s*[:\-]?\s*/i, '').trim();
+      if (cleanInfo.length >= 3) {
+        const title = cleanInfo.split(/\s+/).slice(0, 4).join(' ');
+        state.memories.unshift({
+          id: 'upg_' + Date.now(),
+          title,
+          keywords: tokenize(cleanInfo).slice(0, 6),
+          answer: cleanInfo,
+          isCommand: false
+        });
+        recordUpgrade(`নতুন জ্ঞান ব্রেইনে যুক্ত: "${title}"`);
+        return {
+          ok: true,
+          msg: `⚡ ব্রেইন আপগ্রেড সম্পন্ন! "${cleanInfo}" তথ্যটি স্থায়ীভাবে ফোনের স্মৃতিতে যোগ করা হয়েছে।`
+        };
+      }
+
+      return { ok: false, msg: 'সঠিক ফরম্যাটে লিখুন, যেমন: "সকালের রুটিন -> ৬টায় ঘুম থেকে ওঠা"' };
+    }
+
+    // টাইমার ও হ্যাবিট রেন্ডার
+    function parseSeconds(text) {
+      const norm = text.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+      let sec = 0;
+      const m = norm.match(/(\d+)\s*(?:মিনিট|মি)/);
+      const s = norm.match(/(\d+)\s*(?:সেকেন্ড|সে)/);
+      if (m) sec += parseInt(m[1], 10) * 60;
+      if (s) sec += parseInt(s[1], 10);
+      if (!sec && /এক\s*মিনিট/.test(norm)) sec = 60;
+      return sec > 0 ? sec : null;
+    }
+
+    function startLocalTimer(sec, label = 'রিমাইন্ডার') {
+      const id = 'tmr_' + Date.now();
+      const item = { id, label, rem: sec };
+      item.iv = setInterval(() => {
+        item.rem--;
+        if (item.rem <= 0) {
+          clearInterval(item.iv);
+          state.timers = state.timers.filter((x) => x.id !== id);
+          refreshHUD();
+          renderTimers();
+          playBeep(3);
+          const msg = `⏰ সময় শেষ! "${label}" সম্পন্ন হয়েছে।`;
+          addChatMessage('jarvis', msg, 'লোকাল অ্যালার্ট');
+          speakBangla(msg);
+          showToast(msg);
+        } else {
+          renderTimers();
+        }
+      }, 1000);
+      state.timers.push(item);
+      refreshHUD();
+      renderTimers();
+    }
+
+    function renderTimers() {
+      const el = $('timerList');
+      if (!state.timers.length) {
+        el.innerHTML = `<div class="list-item" style="color:var(--muted);">কোনো সক্রিয় টাইমার নেই</div>`;
+        return;
+      }
+      el.innerHTML = state.timers.map((t) => {
+        const mm = Math.floor(t.rem / 60);
+        const ss = String(t.rem % 60).padStart(2, '0');
+        return `<div class="list-item">
+          <span>⏳ <strong>${esc(t.label)}</strong> — ${bnDigits(mm)}:${bnDigits(ss)}</span>
+          <button type="button" class="btn-rose" style="padding:3px 8px;font-size:0.72rem;" data-cancel="${esc(t.id)}">বাতিল</button>
+        </div>`;
+      }).join('');
+      el.querySelectorAll('[data-cancel]').forEach((b) => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-cancel');
+          const found = state.timers.find((x) => x.id === id);
+          if (found) clearInterval(found.iv);
+          state.timers = state.timers.filter((x) => x.id !== id);
+          refreshHUD();
+          renderTimers();
+        };
+      });
+    }
+
+    function renderHabits() {
+      const el = $('habitList');
+      if (!state.habits.length) {
+        el.innerHTML = `<div class="list-item" style="color:var(--muted);">কোনো অভ্যাস যোগ করা হয়নি</div>`;
+        return;
+      }
+      el.innerHTML = state.habits.map((h) => `
+        <div class="list-item">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;">
+            <input type="checkbox" ${h.done ? 'checked' : ''} data-toggle-habit="${esc(h.id)}" style="width:auto;" />
+            <span style="${h.done ? 'text-decoration:line-through;color:var(--muted);' : ''}">${esc(h.text)}</span>
+          </label>
+          <button type="button" class="btn-rose" style="padding:2px 7px;font-size:0.7rem;" data-del-habit="${esc(h.id)}">✕</button>
+        </div>
+      `).join('');
+
+      el.querySelectorAll('[data-toggle-habit]').forEach((cb) => {
+        cb.onchange = () => {
+          const id = cb.getAttribute('data-toggle-habit');
+          const item = state.habits.find((x) => x.id === id);
+          if (item) item.done = cb.checked;
+          persistBrain();
+          renderHabits();
+        };
+      });
+      el.querySelectorAll('[data-del-habit]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-del-habit');
+          state.habits = state.habits.filter((x) => x.id !== id);
+          persistBrain();
+          renderHabits();
+        };
+      });
+    }
+
+    function renderNotes() {
+      const body = $('vaultBody');
+      if (state.modules.vault && state.vaultLocked) {
+        body.innerHTML = `
+          <div class="list-item" style="flex-direction:column;gap:8px;">
+            <span style="color:#ddd6fe;">🔒 পার্সোনাল ভল্ট পিন দিয়ে লক করা আছে</span>
+            <div class="row-form" style="width:100%;">
+              <input type="password" id="unlockPinInput" maxlength="6" placeholder="পিন দিন..." />
+              <button type="button" class="btn-violet" id="unlockVaultBtn">খুলুন</button>
+            </div>
+          </div>
+        `;
+        $('unlockVaultBtn').onclick = () => {
+          const val = $('unlockPinInput').value.trim();
+          if (val === state.vaultPin) {
+            state.vaultLocked = false;
+            renderNotes();
+            showToast('ভল্ট আনলক হয়েছে!');
+          } else {
+            showToast('ভুল পিন!');
+          }
+        };
+        return;
+      }
+
+      if (!$('noteForm')) {
+        body.innerHTML = `
+          <form class="row-form" id="noteForm">
+            <input type="text" id="noteInput" placeholder="ব্যক্তিগত নোট লিখুন বা বলুন: 'নোট সেভ করো: ...'" />
+            <button type="submit" class="btn-violet">সেভ</button>
+          </form>
+          <div id="noteList" style="max-height:175px;overflow-y:auto;"></div>
+        `;
+        $('noteForm').onsubmit = onNoteSubmit;
+      }
+
+      const listEl = $('noteList');
+      if (!state.notes.length) {
+        listEl.innerHTML = `<div class="list-item" style="color:var(--muted);">কোনো নোট সেভ করা নেই</div>`;
+        return;
+      }
+      listEl.innerHTML = state.notes.map((n) => `
+        <div class="list-item">
+          <span>${esc(n.text)}</span>
+          <button type="button" class="btn-rose" style="padding:2px 7px;font-size:0.7rem;" data-del-note="${esc(n.id)}">✕</button>
+        </div>
+      `).join('');
+      listEl.querySelectorAll('[data-del-note]').forEach((b) => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-del-note');
+          state.notes = state.notes.filter((x) => x.id !== id);
+          persistBrain();
+          renderNotes();
+        };
+      });
+    }
+
+    function onNoteSubmit(e) {
+      e.preventDefault();
+      const val = $('noteInput').value.trim();
+      if (!val) return;
+      state.notes.unshift({ id: 'n_' + Date.now(), text: val });
+      $('noteInput').value = '';
+      persistBrain();
+      renderNotes();
+      showToast('নোট ফোনে সেভ হয়েছে।');
+    }
+
+    function renderSkillModules() {
+      const container = $('skillModulesList');
+      container.innerHTML = SKILL_DEFINITIONS.map((sk) => {
+        const active = Boolean(state.modules[sk.id]);
+        return `
+          <div class="skill-card ${active ? 'active' : ''}">
+            <div style="flex:1;">
+              <strong style="font-size:0.86rem;color:${active ? '#6ee7b7' : 'var(--text)'};">${esc(sk.name)}</strong>
+              <p style="font-size:0.76rem;color:var(--muted);margin-top:3px;line-height:1.4;">${esc(sk.desc)}</p>
+            </div>
+            <button type="button" class="${active ? 'btn-emerald' : 'btn-upgrade-hero'}" data-toggle-skill="${esc(sk.id)}">
+              ${active ? '✓ সক্রিয়' : '⚡ ইনস্টল'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-toggle-skill]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-toggle-skill');
+          const def = SKILL_DEFINITIONS.find((x) => x.id === id);
+          state.modules[id] = !state.modules[id];
+          recordUpgrade(`${def.name} — ${state.modules[id] ? 'ইনস্টল/সক্রিয়' : 'নিষ্ক্রিয়'}`);
+          renderSkillModules();
+          renderNotes();
+          showToast(`${def.name} আপডেট হয়েছে!`);
+        };
+      });
+    }
+
+    function renderUpgradeHistory() {
+      $('upgradeHistoryList').innerHTML = state.upgradeLogs.map((l) => `
+        <div class="list-item">
+          <span>${esc(l.text)}</span>
+          <span style="font-size:0.72rem;color:var(--muted);white-space:nowrap;">${esc(l.time)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderMemoryBank() {
+      const q = $('memorySearchInput').value.toLowerCase().trim();
+      const filtered = state.memories.filter((m) => {
+        if (!q) return true;
+        return `${m.title} ${(m.keywords || []).join(' ')} ${m.answer}`.toLowerCase().includes(q);
+      });
+
+      $('memoryBankList').innerHTML = filtered.length
+        ? filtered.map((m) => `
+          <div class="list-item" style="flex-direction:column;">
+            <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+              <strong style="color:var(--accent);">${esc(m.title)} ${m.isCommand ? '<span class="offline-pill">কাস্টম কমান্ড</span>' : ''}</strong>
+              <button type="button" class="btn-rose" style="padding:2px 8px;font-size:0.72rem;" data-del-mem="${esc(m.id)}">মুছুন</button>
+            </div>
+            <p style="margin-top:5px;line-height:1.45;">${esc(m.answer)}</p>
+          </div>
+        `).join('')
+        : `<div class="list-item" style="color:var(--muted);">কোনো স্মৃতি পাওয়া যায়নি</div>`;
+
+      $('memoryBankList').querySelectorAll('[data-del-mem]').forEach((b) => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-del-mem');
+          state.memories = state.memories.filter((x) => x.id !== id);
+          persistBrain();
+          renderMemoryBank();
+          showToast('স্মৃতি মুছে ফেলা হয়েছে।');
+        };
+      });
+    }
+
+    // মূল অফলাইন ইনপুট ও কমান্ড প্রসেসর
+    function handleUserInput(rawText) {
+      const q = String(rawText || '').trim();
+      if (!q) return;
+      $('transcriptBox').textContent = q;
+      addChatMessage('user', q);
+
+      // ১. সরাসরি চ্যাট থেকেই আপগ্রেড কমান্ড ধরার লজিক
+      if (/^(?:আপগ্রেড করো|নতুন কমান্ড বানাও|থিম বদলাও)/i.test(q) || q.includes('->')) {
+        const res = executeAutoUpgradeCommand(q);
+        addChatMessage('jarvis', res.msg, 'সেলফ-আপগ্রেড');
+        speakBangla(res.msg);
+        return;
+      }
+
+      // ২. সময় ও তারিখ
+      if (/কয়টা বাজে|সময় কত|এখন সময়/.test(q)) {
+        const t = new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', hour12: true });
+        const r = `এখন সময় ${t}।`;
+        addChatMessage('jarvis', r, 'লোকাল ঘড়ি');
+        speakBangla(r);
+        return;
+      }
+      if (/আজকের তারিখ|তারিখ কত/.test(q)) {
+        const d = new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const r = `আজ ${d}।`;
+        addChatMessage('jarvis', r, 'লোকাল ক্যালেন্ডার');
+        speakBangla(r);
+        return;
+      }
+
+      // ৩. টাইমার
+      if (/টাইমার|রিমাইন্ডার/.test(q)) {
+        const sec = parseSeconds(q);
+        if (sec) {
+          startLocalTimer(sec, 'অফলাইন টাইমার');
+          const r = `${bnDigits(sec)} সেকেন্ডের টাইমার চালু করা হয়েছে।`;
+          addChatMessage('jarvis', r, 'লোকাল টাইমার');
+          speakBangla(r);
+          return;
+        }
+      }
+
+      // ৪. নোট সেভ ও দেখা
+      if (/নোট সেভ|নোট লিখো|নোট রাখো/.test(q)) {
+        const txt = q.replace(/.*?(?:নোট সেভ করো|নোট লিখো|নোট রাখো|নোট সেভ)\s*[:\-]?\s*/i, '').trim();
+        if (txt) {
+          state.notes.unshift({ id: 'n_' + Date.now(), text: txt });
+          persistBrain();
+          renderNotes();
+          const r = `আপনার ফোনের নোটে সেভ করা হয়েছে: "${txt}"`;
+          addChatMessage('jarvis', r, 'লোকাল নোট');
+          speakBangla(r);
+          return;
+        }
+      }
+      if (/নোট দেখাও|নোট দেখো|আমার নোট/.test(q)) {
+        if (state.modules.vault && state.vaultLocked) {
+          const r = 'পার্সোনাল নোট ভল্ট এখন লক করা আছে। ভল্ট কার্ড থেকে পিন দিয়ে আনলক করুন।';
+          addChatMessage('jarvis', r, 'সুরক্ষিত ভল্ট');
+          speakBangla(r);
+          return;
+        }
+        const r = state.notes.length
+          ? 'আপনার সংরক্ষিত নোটসমূহ:\n' + state.notes.map((n, i) => `${bnDigits(i + 1)}. ${n.text}`).join('\n')
+          : 'আপনার লোকাল নোটে এখনো কোনো লেখা নেই।';
+        addChatMessage('jarvis', r, 'লোকাল নোট');
+        speakBangla(r);
+        return;
+      }
+
+      // ৫. মডিউল ১: অফলাইন ক্যালকুলেটর ও ইউনিট কনভার্টার
+      const mathAns = tryOfflineMathAndUnits(q);
+      if (mathAns) {
+        addChatMessage('jarvis', mathAns, 'ক্যালকুলেটর মডিউল');
+        speakBangla(mathAns);
+        return;
+      }
+
+      // ৬. মডিউল ৪: আইডিয়া ও সিদ্ধান্ত
+      const ideaAns = tryDecisionOrIdea(q);
+      if (ideaAns) {
+        addChatMessage('jarvis', ideaAns, 'আইডিয়া মডিউল');
+        speakBangla(ideaAns);
+        return;
+      }
+
+      // ৭. মেমোরি ও কাস্টম কমান্ড অনুসন্ধান
+      const matched = findBestMemory(q);
+      if (matched) {
+        addChatMessage('jarvis', matched.answer, matched.isCommand ? `কমান্ড: ${matched.title}` : `স্মৃতি: ${matched.title}`);
+        speakBangla(matched.answer);
+        return;
+      }
+
+      // ৮. অজানা বিষয় -> শেখানোর অপশন
+      const fallback = `"${q}" — এই বিষয়টি এখনো আমার ব্রেইনে জমা নেই। নিচের বাটনে চাপ দিয়ে উত্তরটি শিখিয়ে দিন অথবা "⚡ আপগ্রেড" বাটন ব্যবহার করে নতুন কমান্ড যোগ করুন।`;
+      addChatMessage('jarvis', fallback, 'নতুন তথ্য প্রয়োজন', q);
+      speakBangla('এই বিষয়টি আমার স্মৃতিতে নেই। চাইলে আমাকে শিখিয়ে দিতে পারেন।');
+    }
+
+    // ভয়েস রেকগনিশন সেটআপ (মূল মাইক এবং আপগ্রেড মাইক)
+    function bindSpeechMic(buttonEl, onFinalText, onStatusChange) {
+      const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Rec) {
+        buttonEl.onclick = () => showToast('এই ডিভাইসে সরাসরি মাইক সাপোর্ট নেই; কীবোর্ড দিয়ে বাংলায় লিখুন।');
+        return;
+      }
+
+      const rec = new Rec();
+      rec.interimResults = true;
+      let listening = false;
+
+      rec.onstart = () => {
+        listening = true;
+        rec.lang = state.voiceLang;
+        if (onStatusChange) onStatusChange(true, 'শুনছি...');
+      };
+
+      rec.onresult = (e) => {
+        let finalStr = '';
+        let interimStr = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalStr += t;
+          else interimStr += t;
+        }
+        if (onStatusChange) onStatusChange(true, finalStr || interimStr || 'শুনছি...');
+        if (finalStr.trim()) onFinalText(finalStr.trim());
+      };
+
+      rec.onend = () => {
+        listening = false;
+        if (onStatusChange) onStatusChange(false, 'কথা বলুন');
+      };
+
+      buttonEl.onclick = () => {
+        try {
+          if (listening) rec.stop();
+          else rec.start();
+        } catch {
+          showToast('মাইক্রোফোন অনুমতি দিন অথবা লিখে নির্দেশ দিন।');
+        }
+      };
+    }
+
+    function openUpgradeCenter(defaultTab = 'tabVoiceUpgrade') {
+      renderSkillModules();
+      renderUpgradeHistory();
+      $('backupJsonArea').value = JSON.stringify({
+        upgradeCount: state.upgradeCount,
+        theme: state.theme,
+        memories: state.memories,
+        notes: state.notes,
+        habits: state.habits,
+        modules: state.modules,
+        upgradeLogs: state.upgradeLogs
+      }, null, 2);
+
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === defaultTab);
+      });
+      document.querySelectorAll('.tab-pane').forEach((p) => {
+        p.classList.toggle('active', p.id === defaultTab);
+      });
+
+      $('upgradeModal').classList.add('open');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadBrain();
+      refreshHUD();
+      renderTimers();
+      renderHabits();
+      renderNotes();
+
+      // ভয়েস মাইক যুক্ত করা
+      bindSpeechMic(
+        $('mainMicBtn'),
+        (txt) => handleUserInput(txt),
+        (isOn, label) => {
+          $('mainMicBtn').classList.toggle('listening', isOn);
+          $('mainMicLabel').textContent = isOn ? 'শুনছি...' : 'কথা বলুন';
+          $('transcriptBox').textContent = label;
+        }
+      );
+
+      bindSpeechMic(
+        $('upgradeMicBtn'),
+        (txt) => {
+          $('autoUpgradeInput').value = txt;
+          const res = executeAutoUpgradeCommand(txt);
+          showToast(res.msg);
+          speakBangla(res.msg);
+        },
+        (isOn) => {
+          $('upgradeMicBtn').textContent = isOn ? '🔴' : '🎤';
+        }
+      );
+
+      // হেডার ও ডক বাটনসমূহ
+      $('openUpgradeTopBtn').onclick = () => openUpgradeCenter('tabVoiceUpgrade');
+      $('chipUpgradeBtn').onclick = () => openUpgradeCenter('tabVoiceUpgrade');
+      $('dockUpgradeBtn').onclick = () => openUpgradeCenter('tabVoiceUpgrade');
+      $('closeUpgradeBtn').onclick = () => $('upgradeModal').classList.remove('open');
+
+      $('dockMicBtn').onclick = () => $('mainMicBtn').click();
+      $('dockMemBtn').onclick = () => {
+        renderMemoryBank();
+        $('memoryModal').classList.add('open');
+      };
+      $('dockBackupBtn').onclick = () => openUpgradeCenter('tabLogBackup');
+
+      $('toggleSpeechBtn').onclick = () => {
+        state.speechOn = !state.speechOn;
+        $('toggleSpeechBtn').textContent = state.speechOn ? '🔊 ভয়েস চালু' : '🔇 মিউট';
+        if (!state.speechOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      };
+
+      $('voiceLangSelect').onchange = (e) => {
+        state.voiceLang = e.target.value;
+        persistBrain();
+      };
+
+      $('openMemoryBtn').onclick = () => {
+        renderMemoryBank();
+        $('memoryModal').classList.add('open');
+      };
+      $('closeMemoryBtn').onclick = () => $('memoryModal').classList.remove('open');
+      $('memorySearchInput').oninput = renderMemoryBank;
+
+      // আপগ্রেড সেন্টার ট্যাব ও অ্যাকশন
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          $(target).classList.add('active');
+        };
+      });
+
+      $('runAutoUpgradeBtn').onclick = () => {
+        const val = $('autoUpgradeInput').value.trim();
+        const res = executeAutoUpgradeCommand(val);
+        showToast(res.msg);
+        if (res.ok) {
+          $('autoUpgradeInput').value = '';
+          addChatMessage('jarvis', res.msg, 'সেলফ-আপগ্রেড');
+          speakBangla(res.msg);
+          renderUpgradeHistory();
+        }
+      };
+
+      $('saveCustomCmdBtn').onclick = () => {
+        const trig = $('cmdTriggerInput').value.trim();
+        const rep = $('cmdReplyInput').value.trim();
+        if (!trig || !rep) {
+          showToast('কমান্ড এবং উত্তর দুটিই লিখুন।');
+          return;
+        }
+        const res = executeAutoUpgradeCommand(`${trig} -> ${rep}`);
+        $('cmdTriggerInput').value = '';
+        $('cmdReplyInput').value = '';
+        showToast(res.msg);
+        addChatMessage('jarvis', res.msg, 'নতুন কমান্ড');
+        speakBangla(res.msg);
+        renderUpgradeHistory();
+      };
+
+      document.querySelectorAll('.theme-pick-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const t = btn.getAttribute('data-theme-val');
+          state.theme = t;
+          recordUpgrade(`HUD থিম পরিবর্তন (${t})`);
+          showToast('HUD থিম আপগ্রেড হয়েছে!');
+        };
+      });
+
+      $('voiceRateRange').onchange = (e) => {
+        state.voiceRate = parseFloat(e.target.value);
+        recordUpgrade(`ভয়েস গতি ${bnDigits(state.voiceRate)} সেট`);
+        showToast('ভয়েস গতি আপগ্রেড হয়েছে!');
+      };
+
+      $('voicePitchRange').onchange = (e) => {
+        state.voicePitch = parseFloat(e.target.value);
+        recordUpgrade(`ভয়েস পিচ ${bnDigits(state.voicePitch)} সেট`);
+        showToast('ভয়েস স্বর আপগ্রেড হয়েছে!');
+      };
+
+      // ব্যাকআপ ও রিস্টোর
+      $('exportBrainBtn').onclick = () => {
+        const dataStr = $('backupJsonArea').value;
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'jarvis_self_upgraded_brain.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      $('importBrainFile').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          $('backupJsonArea').value = reader.result;
+          $('restoreFromTextBtn').click();
+        };
+        reader.readAsText(f);
+      };
+
+      $('restoreFromTextBtn').onclick = () => {
+        try {
+          const parsed = JSON.parse($('backupJsonArea').value);
+          if (Array.isArray(parsed.memories)) {
+            state.memories = parsed.memories;
+            if (typeof parsed.upgradeCount === 'number') state.upgradeCount = parsed.upgradeCount;
+            if (parsed.theme) state.theme = parsed.theme;
+            if (Array.isArray(parsed.notes)) state.notes = parsed.notes;
+            if (Array.isArray(parsed.habits)) state.habits = parsed.habits;
+            if (parsed.modules) state.modules = { ...state.modules, ...parsed.modules };
+            if (Array.isArray(parsed.upgradeLogs)) state.upgradeLogs = parsed.upgradeLogs;
+            persistBrain();
+            renderNotes();
+            renderHabits();
+            renderSkillModules();
+            renderUpgradeHistory();
+            showToast('আপগ্রেডেড ব্রেইন ব্যাকআপ রিস্টোর হয়েছে!');
+          }
+        } catch {
+          showToast('সঠিক JSON ব্যাকআপ ফরম্যাট নয়।');
+        }
+      };
+
+      // কুইক চিপস ও ফর্মসমূহ
+      $('quickChips').querySelectorAll('[data-q]').forEach((b) => {
+        b.onclick = () => handleUserInput(b.getAttribute('data-q'));
+      });
+
+      $('testBeepBtn').onclick = () => playBeep(2);
+
+      $('habitForm').onsubmit = (e) => {
+        e.preventDefault();
+        const val = $('habitInput').value.trim();
+        if (!val) return;
+        state.habits.unshift({ id: 'h_' + Date.now(), text: val, done: false });
+        $('habitInput').value = '';
+        persistBrain();
+        renderHabits();
+        showToast('নতুন অভ্যাস যোগ হয়েছে।');
+      };
+
+      $('noteForm').onsubmit = onNoteSubmit;
+
+      $('toggleVaultLockBtn').onclick = () => {
+        if (!state.vaultPin) {
+          const pin = window.prompt('পার্সোনাল ভল্ট লক করার জন্য ৪ সংখ্যার পিন সেট করুন:');
+          if (pin && pin.trim().length >= 4) {
+            state.vaultPin = pin.trim();
+            state.vaultLocked = true;
+            persistBrain();
+            renderNotes();
+            showToast('ভল্ট পিন সেট ও লক করা হয়েছে!');
+          }
+          return;
+        }
+        state.vaultLocked = !state.vaultLocked;
+        renderNotes();
+      };
+
+      $('askForm').onsubmit = (e) => {
+        e.preventDefault();
+        const val = $('askInput').value.trim();
+        if (!val) return;
+        $('askInput').value = '';
+        handleUserInput(val);
+      };
+
+      $('clearChatBtn').onclick = () => {
+        $('chatLog').innerHTML = '';
+        addChatMessage('jarvis', 'কনসোল পরিষ্কার করা হয়েছে। বলুন, কী আপগ্রেড বা সাহায্য করতে পারি?', 'প্রস্তুত');
+      };
+
+      $('quickTeachForm').onsubmit = (e) => {
+        e.preventDefault();
+        const title = $('qtTitle').value.trim();
+        const kws = $('qtKeywords').value.split(/[,،]+/).map((x) => x.trim()).filter(Boolean);
+        const ans = $('qtAnswer').value.trim();
+        if (!title || !ans) return;
+
+        state.memories.unshift({
+          id: 'mem_' + Date.now(),
+          title,
+          keywords: kws.length ? kws : tokenize(title).slice(0, 5),
+          answer: ans,
+          isCommand: false
+        });
+        recordUpgrade(`নতুন স্মৃতি শেখানো: "${title}"`);
+        $('qtTitle').value = '';
+        $('qtKeywords').value = '';
+        $('qtAnswer').value = '';
+        const msg = `ধন্যবাদ! "${title}" তথ্যটি স্থায়ীভাবে ফোনের ব্রেইনে সংরক্ষণ করা হয়েছে।`;
+        addChatMessage('jarvis', msg, 'নতুন স্মৃতি');
+        speakBangla('নতুন তথ্যটি ফোনের স্মৃতিতে সংরক্ষণ করা হয়েছে।');
+        showToast('ব্রেইনে সেভ হয়েছে!');
+      };
+
+      addChatMessage(
+        'jarvis',
+        'নমস্কার! আমি আপনার নিজস্ব অফলাইন সেলফ-আপগ্রেডিং জার্ভিস ব্রেইন।\n' +
+          '• আপনার সব তথ্য শুধু এই ফোনেই থাকবে, বাইরে যাবে না।\n' +
+          '• ওপরের বা নিচের "⚡ আপগ্রেড" বাটনে চাপ দিয়ে বাংলায় বলে বা লিখে আমাকে নতুন কমান্ড, স্কিল মডিউল ও থিম দিয়ে আপগ্রেড করতে পারবেন!',
+        '১০০% ডিভাইস-অনলি মোড'
+      );
+    });
+  </script>
+</body>
+</html>
+```
